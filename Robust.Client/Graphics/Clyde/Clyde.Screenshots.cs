@@ -88,6 +88,13 @@ namespace Robust.Client.Graphics.Clyde
 
             var size = ClydeBase.ClampSubRegion(fbSize, subRegion);
 
+            // GL reads from the bottom-left; the region is given from the top-left
+            var region = subRegion == null
+                ? UIBox2i.FromDimensions(Vector2i.Zero, fbSize)
+                : UIBox2i.FromDimensions(Vector2i.Zero, fbSize).Intersection(subRegion.Value) ?? default;
+            var readX = region.Left;
+            var readY = fbSize.Y - region.Bottom;
+
             var bufferLength = size.X * size.Y;
             if (!(_hasGLFenceSync && HasGLAnyMapBuffer && _hasGLPixelBufferObjects))
             {
@@ -102,7 +109,7 @@ namespace Robust.Client.Graphics.Clyde
                 {
                     var bufSize = sizeof(T) * bufferLength;
                     GL.ReadnPixels(
-                        0, 0,
+                        readX, readY,
                         size.X, size.Y,
                         pf, pt,
                         bufSize,
@@ -132,7 +139,7 @@ namespace Robust.Client.Graphics.Clyde
                 BufferUsageHint.StreamRead);
             CheckGlError();
 
-            GL.ReadPixels(0, 0, size.X, size.Y, pf, pt, IntPtr.Zero);
+            GL.ReadPixels(readX, readY, size.X, size.Y, pf, pt, IntPtr.Zero);
             CheckGlError();
 
             var fence = GL.FenceSync(SyncCondition.SyncGpuCommandsComplete, WaitSyncFlags.None);

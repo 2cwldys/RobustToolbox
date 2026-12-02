@@ -35,6 +35,7 @@ internal partial class Clyde
                 case ET.SDL_EVENT_WINDOW_MOUSE_ENTER:
                 case ET.SDL_EVENT_WINDOW_MOUSE_LEAVE:
                 case ET.SDL_EVENT_WINDOW_MINIMIZED:
+                case ET.SDL_EVENT_WINDOW_MAXIMIZED:
                 case ET.SDL_EVENT_WINDOW_RESTORED:
                 case ET.SDL_EVENT_WINDOW_FOCUS_GAINED:
                 case ET.SDL_EVENT_WINDOW_FOCUS_LOST:

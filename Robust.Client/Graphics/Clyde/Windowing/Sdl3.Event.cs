@@ -123,8 +123,15 @@ internal partial class Clyde
                 case ET.SDL_EVENT_WINDOW_MINIMIZED:
                     window.IsMinimized = true;
                     break;
+                case ET.SDL_EVENT_WINDOW_MAXIMIZED:
+                    window.IsMaximized = true;
+                    break;
                 case ET.SDL_EVENT_WINDOW_RESTORED:
-                    window.IsMinimized = false;
+                    // From minimized back to how it was, or from maximized to normal
+                    if (window.IsMinimized)
+                        window.IsMinimized = false;
+                    else
+                        window.IsMaximized = false;
                     break;
                 case ET.SDL_EVENT_WINDOW_FOCUS_GAINED:
                     window.IsFocused = true;

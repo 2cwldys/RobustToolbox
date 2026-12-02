@@ -23,6 +23,14 @@ namespace Robust.Client.Graphics
         Vector2 ContentScale { get; }
 
         /// <summary>
+        /// The window's top-left corner on the desktop, in screen coordinates. Setting it moves the window.
+        /// </summary>
+        Vector2i Position { get; set; }
+
+        /// <summary>Whether the window is maximized.</summary>
+        bool IsMaximized { get; }
+
+        /// <summary>
         /// Enables or disables relative mouse mode for this window.
         /// </summary>
         /// <remarks>

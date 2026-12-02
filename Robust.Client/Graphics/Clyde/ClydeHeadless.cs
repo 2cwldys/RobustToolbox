@@ -581,6 +581,8 @@ namespace Robust.Client.Graphics.Clyde
             public string Title { get; set; } = "";
             public bool IsFocused => false;
             public bool IsMinimized => false;
+            public bool IsMaximized => false;
+            public Vector2i Position { get; set; }
             public bool IsVisible { get; set; } = true;
             public Vector2 ContentScale => Vector2.One;
             public bool DisposeOnClose { get; set; }

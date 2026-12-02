@@ -493,6 +493,7 @@ namespace Robust.Client.Graphics.Clyde
             public Vector2 LastMousePos;
             public bool IsFocused;
             public bool IsMinimized;
+            public bool IsMaximized;
             public string Title = "";
             public bool IsVisible;
             public IClydeWindow? Owner;
@@ -547,6 +548,13 @@ namespace Robust.Client.Graphics.Clyde
 
             public bool IsFocused => Reg.IsFocused;
             public bool IsMinimized => Reg.IsMinimized;
+            public bool IsMaximized => Reg.IsMaximized;
+
+            public Vector2i Position
+            {
+                get => Reg.WindowPos;
+                set => _clyde._windowing!.WindowSetPosition(Reg, value);
+            }
 
             public bool IsVisible
             {
