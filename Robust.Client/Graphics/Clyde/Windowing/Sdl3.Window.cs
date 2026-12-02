@@ -453,8 +453,21 @@ internal partial class Clyde
             SendCmd(new CmdWinSetFrame { Window = WinPtr(window), Resizable = resizable });
         }
 
+        public void WindowSetMaximized(WindowReg window, bool maximized)
+        {
+            SendCmd(new CmdWinSetFrame { Window = WinPtr(window), Maximized = maximized });
+        }
+
         private static void WinThreadWinSetFrame(CmdWinSetFrame cmd)
         {
+            if (cmd.Maximized is { } maximized)
+            {
+                if (maximized)
+                    SDL.SDL_MaximizeWindow(cmd.Window);
+                else
+                    SDL.SDL_RestoreWindow(cmd.Window);
+            }
+
             if (cmd.Bordered is { } bordered)
                 SDL.SDL_SetWindowBordered(cmd.Window, bordered);
             if (cmd.Resizable is { } resizable)

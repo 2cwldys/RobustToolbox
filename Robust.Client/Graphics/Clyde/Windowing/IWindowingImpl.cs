@@ -43,6 +43,7 @@ namespace Robust.Client.Graphics.Clyde
             void WindowSetPosition(WindowReg window, Vector2i position);
             void WindowSetBordered(WindowReg window, bool bordered);
             void WindowSetResizable(WindowReg window, bool resizable);
+            void WindowSetMaximized(WindowReg window, bool maximized);
             void WindowSetVisible(WindowReg window, bool visible);
             void WindowSetRelativeMouseMode(WindowReg window, bool enabled);
             void WindowRequestAttention(WindowReg window);

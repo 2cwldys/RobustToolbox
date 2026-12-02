@@ -303,6 +303,7 @@ internal partial class Clyde
             public nint Window;
             public bool? Bordered;
             public bool? Resizable;
+            public bool? Maximized;
         }
 
         private sealed class CmdWinSetVisible : CmdBase

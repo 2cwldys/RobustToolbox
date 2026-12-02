@@ -36,6 +36,9 @@ namespace Robust.Client.Graphics
         /// <summary>Lets the user resize the window by its border, or not.</summary>
         void SetResizable(bool resizable);
 
+        /// <summary>Maximizes the window, or puts it back to the size it had before.</summary>
+        void SetMaximized(bool maximized);
+
         /// <summary>
         /// Enables or disables relative mouse mode for this window.
         /// </summary>
