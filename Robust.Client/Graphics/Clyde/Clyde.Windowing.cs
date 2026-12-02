@@ -556,6 +556,9 @@ namespace Robust.Client.Graphics.Clyde
                 set => _clyde._windowing!.WindowSetPosition(Reg, value);
             }
 
+            public void SetBordered(bool bordered) => _clyde._windowing!.WindowSetBordered(Reg, bordered);
+            public void SetResizable(bool resizable) => _clyde._windowing!.WindowSetResizable(Reg, resizable);
+
             public bool IsVisible
             {
                 get => Reg.IsVisible;

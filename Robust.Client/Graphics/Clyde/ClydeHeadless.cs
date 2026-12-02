@@ -583,6 +583,8 @@ namespace Robust.Client.Graphics.Clyde
             public bool IsMinimized => false;
             public bool IsMaximized => false;
             public Vector2i Position { get; set; }
+            public void SetBordered(bool bordered) { }
+            public void SetResizable(bool resizable) { }
             public bool IsVisible { get; set; } = true;
             public Vector2 ContentScale => Vector2.One;
             public bool DisposeOnClose { get; set; }

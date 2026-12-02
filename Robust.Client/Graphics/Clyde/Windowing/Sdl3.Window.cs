@@ -443,6 +443,24 @@ internal partial class Clyde
             SDL.SDL_SetWindowPosition(cmd.Window, cmd.X, cmd.Y);
         }
 
+        public void WindowSetBordered(WindowReg window, bool bordered)
+        {
+            SendCmd(new CmdWinSetFrame { Window = WinPtr(window), Bordered = bordered });
+        }
+
+        public void WindowSetResizable(WindowReg window, bool resizable)
+        {
+            SendCmd(new CmdWinSetFrame { Window = WinPtr(window), Resizable = resizable });
+        }
+
+        private static void WinThreadWinSetFrame(CmdWinSetFrame cmd)
+        {
+            if (cmd.Bordered is { } bordered)
+                SDL.SDL_SetWindowBordered(cmd.Window, bordered);
+            if (cmd.Resizable is { } resizable)
+                SDL.SDL_SetWindowResizable(cmd.Window, resizable);
+        }
+
         public void WindowSetVisible(WindowReg window, bool visible)
         {
             window.IsVisible = visible;

@@ -105,6 +105,10 @@ internal partial class Clyde
                     WinThreadWinSetPosition(cmd);
                     break;
 
+                case CmdWinSetFrame cmd:
+                    WinThreadWinSetFrame(cmd);
+                    break;
+
                 case CmdWinSetVisible cmd:
                     WinThreadWinSetVisible(cmd);
                     break;
@@ -292,6 +296,13 @@ internal partial class Clyde
             public nint Window;
             public int X;
             public int Y;
+        }
+
+        private sealed class CmdWinSetFrame : CmdBase
+        {
+            public nint Window;
+            public bool? Bordered;
+            public bool? Resizable;
         }
 
         private sealed class CmdWinSetVisible : CmdBase
