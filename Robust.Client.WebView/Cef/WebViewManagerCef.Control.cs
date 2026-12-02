@@ -136,6 +136,7 @@ namespace Robust.Client.WebView.Cef
             };
 
             [Dependency] private IClyde _clyde = default!;
+            internal IClyde Clyde => _clyde;
             [Dependency] private IInputManager _inputMgr = default!;
 
             private readonly WebViewManagerCef _manager;
@@ -581,12 +582,62 @@ namespace Robust.Client.WebView.Cef
                     (int)Math.Max(_control.Owner.Size.X, 1), (int)Math.Max(_control.Owner.Size.Y, 1));
             }
 
+            // Where the page's top-left corner is on the desktop, in the page's own units (physical pixels divided
+            // by the scale factor): the hosting window's position plus the control's place inside it.
+            private bool TryGetScreenOrigin(out int x, out int y)
+            {
+                x = y = 0;
+                var owner = _control.Owner;
+                if (owner.Disposed || owner.Root is not Robust.Client.UserInterface.Controls.WindowRoot root)
+                    return false;
+
+                var scale = owner.UIScale <= 0 ? 1f : owner.UIScale;
+                var origin = root.Window.Position + owner.GlobalPixelPosition;
+                x = (int)MathF.Round(origin.X / scale);
+                y = (int)MathF.Round(origin.Y / scale);
+                return true;
+            }
+
+            // Pages read window.screenLeft / screenTop from this. (A page that moves its own window, as tgui does
+            // when its title bar is dragged, starts from these.)
+            protected override bool GetRootScreenRect(CefBrowser browser, ref CefRectangle rect)
+            {
+                if (!TryGetScreenOrigin(out var x, out var y))
+                    return false;
+
+                rect = new CefRectangle(x, y,
+                    (int)Math.Max(_control.Owner.Size.X, 1), (int)Math.Max(_control.Owner.Size.Y, 1));
+                return true;
+            }
+
+            // event.screenX / screenY of mouse events come from this.
+            protected override bool GetScreenPoint(CefBrowser browser, int viewX, int viewY, ref int screenX, ref int screenY)
+            {
+                if (!TryGetScreenOrigin(out var x, out var y))
+                    return false;
+
+                screenX = x + viewX;
+                screenY = y + viewY;
+                return true;
+            }
+
             protected override bool GetScreenInfo(CefBrowser browser, CefScreenInfo screenInfo)
             {
                 if (_control.Owner.Disposed)
                     return false;
 
-                screenInfo.DeviceScaleFactor = _control.Owner.UIScale;
+                var scale = _control.Owner.UIScale <= 0 ? 1f : _control.Owner.UIScale;
+                screenInfo.DeviceScaleFactor = scale;
+
+                // window.screen.width / availWidth and so on: the first monitor, in the page's units
+                foreach (var monitor in _control.Clyde.EnumerateMonitors())
+                {
+                    var bounds = new CefRectangle(0, 0,
+                        (int)MathF.Round(monitor.Size.X / scale), (int)MathF.Round(monitor.Size.Y / scale));
+                    screenInfo.Rectangle = bounds;
+                    screenInfo.AvailableRectangle = bounds;
+                    break;
+                }
 
                 return true;
             }
