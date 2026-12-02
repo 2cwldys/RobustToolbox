@@ -168,12 +168,42 @@ namespace Robust.Server.Console
             );
         }
 
+        // Keys typed into the console, read by a background thread: asking the console host from the main loop
+        // (Console.KeyAvailable every iteration) can cost milliseconds per call on Windows.
+        private readonly System.Collections.Concurrent.ConcurrentQueue<ConsoleKeyInfo> _typedKeys = new();
+        private Thread? _keyThread;
+
+        private void EnsureKeyThread()
+        {
+            if (_keyThread != null)
+                return;
+
+            _keyThread = new Thread(() =>
+            {
+                try
+                {
+                    while (true)
+                        _typedKeys.Enqueue(Con.ReadKey(true));
+                }
+                catch (Exception)
+                {
+                    // The console went away or stopped being interactive: no more keys.
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "Console keyboard"
+            };
+            _keyThread.Start();
+        }
+
         public void HandleKeyboard()
         {
+            EnsureKeyThread();
+
             // Process keyboard input
-            while (Con.KeyAvailable)
+            while (_typedKeys.TryDequeue(out var key))
             {
-                ConsoleKeyInfo key = Con.ReadKey(true);
                 if (Con.WindowWidth > 0)
                     Con.SetCursorPosition(0, Con.CursorTop);
                 if (!Char.IsControl(key.KeyChar))

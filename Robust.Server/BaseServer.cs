@@ -726,7 +726,23 @@ namespace Robust.Server
             _modLoader.BroadcastUpdate(ModUpdateLevel.InputPostEngine, args);
         }
 
+        public long TickStartTimestamp { get; private set; }
+        public TimeSpan LastTickDuration { get; private set; }
+
         private void Update(FrameEventArgs frameEventArgs)
+        {
+            TickStartTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                UpdateInner(frameEventArgs);
+            }
+            finally
+            {
+                LastTickDuration = System.Diagnostics.Stopwatch.GetElapsedTime(TickStartTimestamp);
+            }
+        }
+
+        private void UpdateInner(FrameEventArgs frameEventArgs)
         {
             ServerCurTick.Set(_time.CurTick.Value);
             ServerCurTime.Set(_time.CurTime.TotalSeconds);

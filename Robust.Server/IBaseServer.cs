@@ -21,6 +21,16 @@ namespace Robust.Server
         string ServerName { get; }
 
         /// <summary>
+        ///     <see cref="System.Diagnostics.Stopwatch.GetTimestamp"/> when the current tick's update began.
+        /// </summary>
+        long TickStartTimestamp { get; }
+
+        /// <summary>
+        ///     How long the previous tick's whole update took: content, entity systems and sending game states.
+        /// </summary>
+        System.TimeSpan LastTickDuration { get; }
+
+        /// <summary>
         ///     Sets up the server, loads the game, gets ready for client connections.
         /// </summary>
         /// <returns></returns>
