@@ -182,7 +182,8 @@ namespace Robust.Client.WebView.Cef
 
                 // A funny web cef client. This can actually be shared by multiple browsers, but I'm not sure how the
                 // rendering would work in that case? TODO CEF: Investigate a way to share the web client?
-                var client = new RobustCefClient(renderer, _requestHandler, new RobustLoadHandler());
+                var client = new RobustCefClient(renderer, _requestHandler, new RobustLoadHandler(),
+                    new ControlDisplayHandler(this));
 
                 var info = CefWindowInfo.Create();
 
@@ -547,6 +548,87 @@ namespace Robust.Client.WebView.Cef
                     Browser = browser;
                     Renderer = renderer;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Gives the control the cursor its page asks for (CSS cursor): the standard shapes, and custom images, which
+        /// become cursors of their own. Without it the cursor over a page never changed.
+        /// </summary>
+        private sealed class ControlDisplayHandler : CefDisplayHandler
+        {
+            // One cursor per image, for every page: pages ask for the same few images over and over.
+            private static readonly Dictionary<(ulong Hash, int Width, int Height, int HotX, int HotY), ICursor> CustomCursors = new();
+
+            private readonly ControlImpl _control;
+
+            internal ControlDisplayHandler(ControlImpl control)
+            {
+                _control = control;
+            }
+
+            protected override bool OnCursorChange(CefBrowser browser, IntPtr cursorHandle, CefCursorType type,
+                CefCursorInfo customCursorInfo)
+            {
+                var owner = _control.Owner;
+                if (owner.Disposed)
+                    return true;
+
+                if (type == CefCursorType.Custom)
+                {
+                    var size = customCursorInfo.Size;
+                    if (size.Width > 0 && size.Height > 0 && size.Width <= 256 && size.Height <= 256)
+                    {
+                        var bgra = customCursorInfo.GetBuffer();
+                        var hotSpot = customCursorInfo.HotSpot;
+
+                        var hash = 14695981039346656037UL;
+                        foreach (var value in bgra)
+                        {
+                            hash = (hash ^ value) * 1099511628211UL;
+                        }
+
+                        var key = (hash, size.Width, size.Height, hotSpot.X, hotSpot.Y);
+                        if (!CustomCursors.TryGetValue(key, out var cursor))
+                        {
+                            using var image = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(bgra, size.Width, size.Height);
+                            using var rgba = image.CloneAs<Rgba32>();
+                            cursor = _control.Clyde.CreateCursor(rgba, new Vector2i(hotSpot.X, hotSpot.Y));
+                            CustomCursors[key] = cursor;
+                        }
+
+                        if (owner.CustomCursorShape != cursor)
+                            owner.CustomCursorShape = cursor;
+                        return true;
+                    }
+                }
+
+                var shape = type switch
+                {
+                    CefCursorType.Hand or CefCursorType.Grab or CefCursorType.Grabbing => Control.CursorShape.Hand,
+                    CefCursorType.IBeam or CefCursorType.VerticalText => Control.CursorShape.IBeam,
+                    CefCursorType.Cross or CefCursorType.Cell => Control.CursorShape.Crosshair,
+                    CefCursorType.Wait or CefCursorType.Progress => Control.CursorShape.Progress,
+                    CefCursorType.NotAllowed or CefCursorType.NoDrop => Control.CursorShape.NotAllowed,
+                    CefCursorType.Move => Control.CursorShape.Move,
+                    CefCursorType.EastResize => Control.CursorShape.EResize,
+                    CefCursorType.WestResize => Control.CursorShape.WResize,
+                    CefCursorType.NorthResize => Control.CursorShape.NResize,
+                    CefCursorType.SouthResize => Control.CursorShape.SResize,
+                    CefCursorType.NorthEastResize => Control.CursorShape.NEResize,
+                    CefCursorType.NorthWestResize => Control.CursorShape.NWResize,
+                    CefCursorType.SouthEastResize => Control.CursorShape.SEResize,
+                    CefCursorType.SouthWestResize => Control.CursorShape.SWResize,
+                    CefCursorType.EastWestResize or CefCursorType.ColumnResize => Control.CursorShape.HResize,
+                    CefCursorType.NorthSouthResize or CefCursorType.RowResize => Control.CursorShape.VResize,
+                    CefCursorType.NorthEastSouthWestResize => Control.CursorShape.NESWResize,
+                    CefCursorType.NorthWestSouthEastResize => Control.CursorShape.NWSEResize,
+                    _ => Control.CursorShape.Arrow
+                };
+
+                if (owner.CustomCursorShape != null || owner.DefaultCursorShape != shape)
+                    owner.DefaultCursorShape = shape;
+                return true;
             }
         }
 
