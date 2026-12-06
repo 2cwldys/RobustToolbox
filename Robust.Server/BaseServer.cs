@@ -721,14 +721,25 @@ namespace Robust.Server
 
         private void Input(FrameEventArgs args)
         {
-            using var _ = TickUsage.WithLabels("Inputs").NewTimer();
-            _systemConsole.UpdateInput();
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                using var _ = TickUsage.WithLabels("Inputs").NewTimer();
+                _systemConsole.UpdateInput();
 
-            _network.ProcessPackets();
-            _taskManager.ProcessPendingTasks();
+                _network.ProcessPackets();
+                _taskManager.ProcessPendingTasks();
 
-            _modLoader.BroadcastUpdate(ModUpdateLevel.InputPostEngine, args);
+                _modLoader.BroadcastUpdate(ModUpdateLevel.InputPostEngine, args);
+            }
+            finally
+            {
+                TotalInputTime += System.Diagnostics.Stopwatch.GetElapsedTime(start);
+            }
         }
+
+        public TimeSpan TotalInputTime { get; private set; }
+        public TimeSpan TotalFrameUpdateTime { get; private set; }
 
         public long TickStartTimestamp { get; private set; }
         public TimeSpan LastTickDuration { get; private set; }
@@ -823,6 +834,19 @@ namespace Robust.Server
         }
 
         private void FrameUpdate(FrameEventArgs frameEventArgs)
+        {
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                FrameUpdateInner(frameEventArgs);
+            }
+            finally
+            {
+                TotalFrameUpdateTime += System.Diagnostics.Stopwatch.GetElapsedTime(start);
+            }
+        }
+
+        private void FrameUpdateInner(FrameEventArgs frameEventArgs)
         {
             ServerUpTime.Set(_uptimeStopwatch.Elapsed.TotalSeconds);
 

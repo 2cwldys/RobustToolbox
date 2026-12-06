@@ -52,6 +52,17 @@ namespace Robust.Server
         event Action<System.TimeSpan>? TickDebtDropped;
 
         /// <summary>
+        ///     All the time spent so far handling network input and pending tasks, which runs before the ticks of
+        ///     each main loop pass.
+        /// </summary>
+        System.TimeSpan TotalInputTime { get; }
+
+        /// <summary>
+        ///     All the time spent so far in the per-frame update after the ticks of each main loop pass.
+        /// </summary>
+        System.TimeSpan TotalFrameUpdateTime { get; }
+
+        /// <summary>
         ///     Sets up the server, loads the game, gets ready for client connections.
         /// </summary>
         /// <returns></returns>
