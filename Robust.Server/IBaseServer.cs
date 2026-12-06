@@ -31,6 +31,27 @@ namespace Robust.Server
         System.TimeSpan LastTickDuration { get; }
 
         /// <summary>
+        ///     How many ticks the main loop may queue up before the simulation slows down.
+        /// </summary>
+        int MaxQueuedTicks { get; set; }
+
+        /// <summary>
+        ///     How much real time one loop pass may spend running queued ticks back to back before the rest is
+        ///     dropped and the next tick starts late. Zero: no limit besides <see cref="MaxQueuedTicks"/>.
+        /// </summary>
+        System.TimeSpan CatchUpBudget { get; set; }
+
+        /// <summary>
+        ///     A tick that another queued tick follows straight away does not send game states.
+        /// </summary>
+        bool SkipStateSendWhileCatchingUp { get; set; }
+
+        /// <summary>
+        ///     Raised when the main loop drops queued tick time, with the time given up.
+        /// </summary>
+        event Action<System.TimeSpan>? TickDebtDropped;
+
+        /// <summary>
         ///     Sets up the server, loads the game, gets ready for client connections.
         /// </summary>
         /// <returns></returns>

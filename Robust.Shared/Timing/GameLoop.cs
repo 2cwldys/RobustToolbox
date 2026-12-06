@@ -33,6 +33,24 @@ namespace Robust.Shared.Timing
         int MaxQueuedTicks { get; set; }
 
         /// <summary>
+        ///     How much real time one loop pass may spend running queued ticks back to back. When a pass has used
+        ///     it and is still behind, the rest of the queued time is dropped and the next tick starts late, so the
+        ///     simulation slows down instead of piling ticks up. Zero: no limit besides <see cref="MaxQueuedTicks"/>.
+        /// </summary>
+        TimeSpan CatchUpBudget { get; set; }
+
+        /// <summary>
+        ///     True while a tick runs that another queued tick will follow straight away in the same pass.
+        /// </summary>
+        bool MoreTicksQueued { get; }
+
+        /// <summary>
+        ///     Raised when queued tick time is dropped (by <see cref="MaxQueuedTicks"/> or <see cref="CatchUpBudget"/>),
+        ///     with the time given up.
+        /// </summary>
+        event Action<TimeSpan>? TickDebtDropped;
+
+        /// <summary>
         /// Minimum frame time to attain if <see cref="SleepMode"/> is set to <see cref="Timing.SleepMode.Limit"/>.
         /// </summary>
         TimeSpan LimitMinFrameTime { get; set; }
@@ -89,6 +107,15 @@ namespace Robust.Shared.Timing
         ///     How many ticks behind the simulation can get before it starts to slow down.
         /// </summary>
         public int MaxQueuedTicks { get; set; } = 5;
+
+        public TimeSpan CatchUpBudget { get; set; } = TimeSpan.Zero;
+
+        public bool MoreTicksQueued { get; private set; }
+
+        public event Action<TimeSpan>? TickDebtDropped;
+
+        // How long the last tick took: the guess for the next one when deciding whether it still fits the budget
+        private TimeSpan _lastTickCost;
 
         public TimeSpan LimitMinFrameTime { get; set; }
 
@@ -166,6 +193,8 @@ namespace Robust.Shared.Timing
                 // If the game can't keep up, limit time.
                 if (accumulator > maxTime)
                 {
+                    TickDebtDropped?.Invoke(accumulator - maxTime);
+
                     // limit accumulator to max time.
                     accumulator = maxTime;
 
@@ -208,10 +237,21 @@ namespace Robust.Shared.Timing
                 using (_prof.Group("Ticks"))
                 {
                     var countTicksRan = 0;
+                    var burstStart = _timing.RealTime;
                     // run the simulation for every accumulated tick
 
                     while (accumulator >= tickPeriod)
                     {
+                        // Caught up for as long as the budget allows: the rest is dropped and the next tick starts
+                        // one period from now
+                        if (countTicksRan > 0 && CatchUpBudget > TimeSpan.Zero && _timing.RealTime - burstStart >= CatchUpBudget)
+                        {
+                            TickDebtDropped?.Invoke(accumulator);
+                            accumulator = TimeSpan.Zero;
+                            _timing.LastTick = _timing.RealTime;
+                            break;
+                        }
+
                         accumulator -= tickPeriod;
                         _timing.LastTick += tickPeriod;
 
@@ -221,6 +261,11 @@ namespace Robust.Shared.Timing
 
                         _timing.TickRemainder = accumulator / _timing.TimeScale;
                         countTicksRan += 1;
+
+                        MoreTicksQueued = accumulator >= tickPeriod &&
+                                          (CatchUpBudget <= TimeSpan.Zero ||
+                                           _timing.RealTime - burstStart + _lastTickCost < CatchUpBudget);
+                        var tickStart = _timing.RealTime;
 
                         // update the simulation
                         simFrameEvent = new FrameEventArgs((float)_timing.FrameTime.TotalSeconds);
@@ -270,6 +315,7 @@ namespace Robust.Shared.Timing
                         _tickExceptions = 0;
                     }
 #endif
+                        _lastTickCost = _timing.RealTime - tickStart;
                         _timing.CurTick = new GameTick(_timing.CurTick.Value + 1);
                         tickPeriod = _timing.CalcAdjustedTickPeriod();
 
@@ -277,6 +323,7 @@ namespace Robust.Shared.Timing
                             _timing.Paused = true;
                     }
 
+                    MoreTicksQueued = false;
                     _prof.WriteValue("Tick count", ProfData.Int32(countTicksRan));
                 }
 

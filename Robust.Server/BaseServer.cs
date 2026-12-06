@@ -551,6 +551,10 @@ namespace Robust.Server
                 };
             }
 
+            _mainLoop.MaxQueuedTicks = _maxQueuedTicks;
+            _mainLoop.CatchUpBudget = _catchUpBudget;
+            _mainLoop.TickDebtDropped += dropped => TickDebtDropped?.Invoke(dropped);
+
             _uptimeStopwatch.Start();
 
             _mainLoop.Input += (sender, args) => Input(args);
@@ -729,6 +733,35 @@ namespace Robust.Server
         public long TickStartTimestamp { get; private set; }
         public TimeSpan LastTickDuration { get; private set; }
 
+        private int _maxQueuedTicks = 5;
+        private TimeSpan _catchUpBudget = TimeSpan.Zero;
+
+        public int MaxQueuedTicks
+        {
+            get => _maxQueuedTicks;
+            set
+            {
+                _maxQueuedTicks = Math.Max(1, value);
+                if (_mainLoop != null)
+                    _mainLoop.MaxQueuedTicks = _maxQueuedTicks;
+            }
+        }
+
+        public TimeSpan CatchUpBudget
+        {
+            get => _catchUpBudget;
+            set
+            {
+                _catchUpBudget = value < TimeSpan.Zero ? TimeSpan.Zero : value;
+                if (_mainLoop != null)
+                    _mainLoop.CatchUpBudget = _catchUpBudget;
+            }
+        }
+
+        public bool SkipStateSendWhileCatchingUp { get; set; }
+
+        public event Action<TimeSpan>? TickDebtDropped;
+
         private void Update(FrameEventArgs frameEventArgs)
         {
             TickStartTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -778,9 +811,14 @@ namespace Robust.Server
                 _modLoader.BroadcastUpdate(ModUpdateLevel.PostEngine, frameEventArgs);
             }
 
-            using (TickUsage.WithLabels("GameState").NewTimer())
+            // A tick that another queued tick follows straight away can leave the send to that one: each client
+            // gets the changes since the last state it acknowledged either way
+            if (!(SkipStateSendWhileCatchingUp && _mainLoop.MoreTicksQueued))
             {
-                _stateManager.SendGameStateUpdate();
+                using (TickUsage.WithLabels("GameState").NewTimer())
+                {
+                    _stateManager.SendGameStateUpdate();
+                }
             }
         }
 
